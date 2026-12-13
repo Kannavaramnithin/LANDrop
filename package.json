@@ -1,0 +1,28 @@
+{
+  "name": "lan-drop",
+  "version": "1.0.0",
+  "description": "Zero-account, offline LAN file-sharing, chat, and shared clipboard web app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "lan",
+    "file-sharing",
+    "chat",
+    "clipboard",
+    "socketio",
+    "express",
+    "qr-code"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

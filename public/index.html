@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LAN Drop — Local File Share, Chat &amp; Clipboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="12" cy="12" r="1" fill="currentColor" />
+            </svg>
+          </span>
+          <div>
+            <h1 class="brand-title">LAN Drop</h1>
+            <p class="brand-subtitle">Offline local network sharing</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="connectionPill" class="status-pill status-connecting">
+          <span class="status-dot"></span>
+          <span id="connectionLabel">Connecting…</span>
+        </span>
+
+        <div class="identity-chip" title="Your device on this network">
+          <span id="myDeviceName" class="identity-name">Assigning…</span>
+          <button id="editNameBtn" class="icon-btn" type="button" title="Rename device" aria-label="Rename device">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+          <button id="randomNameBtn" class="icon-btn" type="button" title="New random name" aria-label="New random name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10" />
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="toggleQrModalBtn" class="btn btn-secondary btn-sm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-svg">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M14 14h3v3h-3zM20 14v7M14 20h3" />
+          </svg>
+          <span>QR Join</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Primary Column: QR (Host), Nearby Devices, Transfers -->
+      <section class="col-primary">
+        <!-- Host QR Card (auto-shown on host machine) -->
+        <section id="hostQrCard" class="card qr-card hidden" aria-label="Join via QR Code">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Scan to Join on Phone</h2>
+              <p class="card-desc">Same Wi-Fi / LAN required · No internet needed</p>
+            </div>
+            <button id="hideHostQrBtn" class="btn btn-ghost btn-sm" type="button">Hide</button>
+          </div>
+          <div class="qr-card-body">
+            <div id="hostQrSvg" class="qr-box" aria-label="QR Code"></div>
+            <div class="qr-meta">
+              <label class="field-label" for="ipSelect">Host Address</label>
+              <select id="ipSelect" class="select-input hidden"></select>
+              <div class="url-copy-row">
+                <code id="hostJoinUrl" class="url-code">http://localhost:3000</code>
+                <button id="copyJoinUrlBtn" class="btn btn-primary btn-sm" type="button">Copy URL</button>
+              </div>
+              <p class="hint-text">
+                Point your phone's camera at the QR code or type this address into a mobile browser.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Nearby Devices -->
+        <section id="panelDevices" class="card mobile-panel active-panel" aria-label="Nearby Devices">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">
+                Nearby Devices
+                <span id="deviceCountBadge" class="count-badge">0</span>
+              </h2>
+              <p class="card-desc">Drag &amp; drop files onto any device, or click/tap a device to send</p>
+            </div>
+          </div>
+
+          <div id="devicesGrid" class="devices-grid"></div>
+
+          <div id="emptyDevicesState" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="empty-svg">
+              <rect x="2" y="4" width="14" height="10" rx="2" />
+              <path d="M6 18h6" />
+              <rect x="16" y="8" width="6" height="12" rx="1.5" />
+            </svg>
+            <p class="empty-title">Waiting for other devices on your network…</p>
+            <p class="empty-sub">Open this page on another laptop or scan the QR code with a phone.</p>
+          </div>
+        </section>
+
+        <!-- File Transfers -->
+        <section id="panelTransfers" class="card mobile-panel" aria-label="File Transfers">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">
+                Transfers
+                <span id="transferCountBadge" class="count-badge">0</span>
+              </h2>
+              <p class="card-desc">Chunked &amp; resumable transfers for large files</p>
+            </div>
+            <label class="toggle-inline" title="Automatically start browser download when a file finishes arriving">
+              <input id="autoDownloadToggle" type="checkbox" checked />
+              <span>Auto-save incoming</span>
+            </label>
+          </div>
+
+          <div id="transfersList" class="transfers-list"></div>
+
+          <div id="emptyTransfersState" class="empty-state compact">
+            <p class="empty-title">No file transfers yet</p>
+            <p class="empty-sub">Drop a file onto a nearby device above to start sending.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Secondary Column: Chat & Shared Clipboard -->
+      <aside class="col-secondary">
+        <!-- Live Chat -->
+        <section id="panelChat" class="card chat-card mobile-panel" aria-label="LAN Chat">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">LAN Chat</h2>
+              <p class="card-desc">Instant messages across all connected devices</p>
+            </div>
+          </div>
+
+          <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"></div>
+
+          <form id="chatForm" class="chat-form">
+            <input
+              id="chatInput"
+              class="text-input"
+              type="text"
+              placeholder="Message everyone on LAN…"
+              maxlength="2000"
+              autocomplete="off"
+            />
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </section>
+
+        <!-- Shared Clipboard -->
+        <section id="panelClipboard" class="card clipboard-card mobile-panel" aria-label="Shared Clipboard">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Shared Clipboard</h2>
+              <p id="clipboardMeta" class="card-desc">Paste text or links to share across devices</p>
+            </div>
+            <div class="btn-row">
+              <button id="pasteClipBtn" class="btn btn-ghost btn-sm" type="button">Paste</button>
+              <button id="copyClipBtn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+            </div>
+          </div>
+
+          <textarea
+            id="clipboardInput"
+            class="clipboard-textarea"
+            rows="4"
+            placeholder="Type or paste text, URLs, or code snippets here…"
+          ></textarea>
+
+          <div class="clipboard-actions">
+            <button id="syncClipBtn" class="btn btn-primary btn-sm" type="button">Share to All Devices</button>
+            <button id="clearClipBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+          </div>
+
+          <div id="clipboardHistoryWrap" class="clip-history hidden">
+            <div class="clip-history-label">Recent Clips</div>
+            <div id="clipboardHistoryList" class="clip-history-list"></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Sections">
+      <button class="mobile-nav-btn active" data-tab="devices" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mobile-nav-icon">
+          <rect x="2" y="4" width="14" height="10" rx="2" />
+          <path d="M6 18h6" />
+          <rect x="16" y="8" width="6" height="12" rx="1.5" />
+        </svg>
+        <span>Devices</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="transfers" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mobile-nav-icon">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Transfers</span>
+        <span id="mobileTransferBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="chat" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mobile-nav-icon">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>Chat</span>
+        <span id="mobileChatBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="mobile-nav-btn" data-tab="clipboard" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mobile-nav-icon">
+          <rect x="8" y="2" width="8" height="4" rx="1" />
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+        </svg>
+        <span>Clipboard</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input id="sendFileInput" type="file" multiple class="hidden" />
+  <input id="resumeFileInput" type="file" class="hidden" />
+
+  <!-- QR Modal (for non-host devices or re-opening when hidden) -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h2 id="qrModalTitle" class="card-title">Join LAN Drop</h2>
+          <p class="card-desc">Scan with another phone or copy the local URL</p>
+        </div>
+        <button id="closeQrModalBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <div class="modal-qr-body">
+        <div id="modalQrSvg" class="qr-box"></div>
+        <select id="modalIpSelect" class="select-input hidden"></select>
+        <div class="url-copy-row">
+          <code id="modalJoinUrl" class="url-code">http://localhost:3000</code>
+          <button id="modalCopyUrlBtn" class="btn btn-primary btn-sm" type="button">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div id="renameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="card-header">
+        <h2 id="renameModalTitle" class="card-title">Rename This Device</h2>
+        <button id="closeRenameModalBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <form id="renameForm" class="rename-form">
+        <input id="renameInput" class="text-input" type="text" maxlength="32" placeholder="Device name" required />
+        <div class="btn-row end">
+          <button id="cancelRenameBtn" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
